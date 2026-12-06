@@ -13,8 +13,9 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- QRCode.js CDN -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <!-- html2pdf.js CDN -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <!-- jsPDF & AutoTable CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -165,7 +166,7 @@
               </span>
               <h2 class="text-2xl lg:text-3xl font-bold mt-3">Sistem Administrasi Serah Terima Barang</h2>
               <p class="text-slate-300 text-sm mt-2 leading-relaxed">
-                Catat peminjaman aset, unggah foto kondisi fisik, tanda tangan digital langsung di layar, dan unduh Berita Acara PDF profesional siap cetak.
+                Catat peminjaman jangka pendek maupun panjang secara presisi lengkap dengan jam penerimaan & pengembalian, foto fisik, dan tanda tangan digital.
               </p>
             </div>
           </div>
@@ -222,7 +223,7 @@
             <div class="flex items-center justify-between mb-6">
               <div>
                 <h3 class="text-lg font-bold text-slate-900">Transaksi Serah Terima Terbaru</h3>
-                <p class="text-xs text-slate-500">Klik tombol PDF untuk membuka dan mengunduh berita acara.</p>
+                <p class="text-xs text-slate-500">Klik tombol PDF untuk membuka atau mengunduh berita acara.</p>
               </div>
               <button onclick="switchTab('history')" class="text-xs font-semibold text-brand-blue hover:underline">Lihat Semua →</button>
             </div>
@@ -233,7 +234,7 @@
                     <th class="pb-3 px-3">No. Berita Acara</th>
                     <th class="pb-3 px-3">Penerima</th>
                     <th class="pb-3 px-3">Barang</th>
-                    <th class="pb-3 px-3">Tanggal</th>
+                    <th class="pb-3 px-3">Waktu Pinjam</th>
                     <th class="pb-3 px-3">Status</th>
                     <th class="pb-3 px-3 text-right">Aksi</th>
                   </tr>
@@ -317,7 +318,7 @@
             <div class="border-b border-slate-200 pb-4 mb-6 flex items-center justify-between">
               <div>
                 <h3 class="text-xl font-bold text-slate-900">Formulir Berita Acara Serah Terima</h3>
-                <p class="text-xs text-slate-500 mt-1">Pilih barang dari inventaris atau ketik manual nama dan kode barang di bawah ini.</p>
+                <p class="text-xs text-slate-500 mt-1">Lengkapi tanggal dan jam serah terima untuk peminjaman jangka pendek maupun panjang.</p>
               </div>
               <span id="auto-trx-badge" class="px-3 py-1 bg-blue-50 text-brand-blue font-mono text-xs font-bold rounded-lg border border-blue-200">
                 TRX-AUTO
@@ -325,19 +326,33 @@
             </div>
 
             <form id="form-handover" onsubmit="handleCreateHandover(event)" class="space-y-6">
-              <!-- Data Instansi & Tanggal -->
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200/70">
+              <!-- Data Instansi & Waktu (Tanggal + Jam) -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200/70">
                 <div>
                   <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Instansi / Perusahaan *</label>
                   <input type="text" id="ho-org" required value="SMA Islam Plus Musthofa Kamal" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Penyerahan *</label>
-                  <input type="date" id="ho-date" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Tujuan Peminjaman / Penggunaan *</label>
+                  <input type="text" id="ho-purpose" required placeholder="Praktikum Lab / Rapat / Event" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                </div>
+              </div>
+
+              <!-- Waktu Penerimaan & Pengembalian -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-blue-50/50 p-4 rounded-xl border border-blue-100">
+                <div>
+                  <label class="block text-xs font-semibold text-brand-blue mb-1">Tanggal & Jam Penerimaan (Mulai) *</label>
+                  <div class="flex gap-2">
+                    <input type="date" id="ho-date" required class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                    <input type="time" id="ho-time-in" required class="w-32 px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                  </div>
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-600 mb-1">Rencana Tanggal Kembali *</label>
-                  <input type="date" id="ho-return-date" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                  <label class="block text-xs font-semibold text-brand-blue mb-1">Tanggal & Jam Rencana Kembali *</label>
+                  <div class="flex gap-2">
+                    <input type="date" id="ho-return-date" required class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                    <input type="time" id="ho-time-out" required class="w-32 px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                  </div>
                 </div>
               </div>
 
@@ -368,7 +383,7 @@
                 </div>
               </div>
 
-              <!-- Detail Barang (Bisa Pilih atau Ketik Manual) -->
+              <!-- Detail Barang -->
               <div class="border-t border-slate-200 pt-5 space-y-4">
                 <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Detail Barang (Pilih dari Data atau Ketik Manual)</h4>
                 
@@ -389,7 +404,7 @@
                   </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah Unit *</label>
                     <input type="number" id="ho-qty" required min="1" value="1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
@@ -401,10 +416,6 @@
                       <option value="Baik (Tanpa Dus)">Baik (Tanpa Dus)</option>
                       <option value="Lecet Pemakaian Normal">Lecet Pemakaian Normal</option>
                     </select>
-                  </div>
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tujuan Peminjaman / Penggunaan *</label>
-                    <input type="text" id="ho-purpose" required placeholder="Kegiatan Pembelajaran / Praktikum" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
                   </div>
                 </div>
 
@@ -477,7 +488,7 @@
                     <th class="pb-3 px-3">No. Berita Acara</th>
                     <th class="pb-3 px-3">Penerima</th>
                     <th class="pb-3 px-3">Barang</th>
-                    <th class="pb-3 px-3">Tgl Pinjam</th>
+                    <th class="pb-3 px-3">Waktu Pinjam</th>
                     <th class="pb-3 px-3">Status</th>
                     <th class="pb-3 px-3 text-right">Dokumen</th>
                   </tr>
@@ -511,7 +522,7 @@
         </div>
       </div>
 
-      <!-- AREA DOKUMEN A4 -->
+      <!-- AREA PRATINJAU DOKUMEN A4 -->
       <div class="p-6 bg-slate-100 max-h-[80vh] overflow-y-auto">
         <div id="print-area" class="bg-white p-8 mx-auto shadow-sm border border-slate-200 text-slate-900" style="width: 100%; max-width: 720px;">
           <!-- Kop Surat -->
@@ -528,7 +539,7 @@
 
           <div class="text-center mb-6">
             <h2 class="text-sm font-bold uppercase underline tracking-wider">BERITA ACARA SERAH TERIMA BARANG</h2>
-            <p id="doc-date-text" class="text-xs text-slate-600 mt-1">Tanggal: -</p>
+            <p id="doc-date-text" class="text-xs text-slate-600 mt-1">Waktu Penyerahan: -</p>
           </div>
 
           <p class="text-xs leading-relaxed mb-4">
@@ -685,7 +696,13 @@
 
     function prepareHandoverForm() {
       const today = new Date().toISOString().split('T')[0];
+      const nowTime = new Date().toTimeString().slice(0, 5); // Jam saat ini (HH:MM)
+      
       document.getElementById('ho-date').value = today;
+      document.getElementById('ho-time-in').value = nowTime;
+      document.getElementById('ho-return-date').value = today;
+      document.getElementById('ho-time-out').value = '15:00'; // Default jam selesai
+
       const trxCode = 'TRX-' + new Date().getFullYear() + '-' + String(transactions.length + 1).padStart(4, '0');
       document.getElementById('auto-trx-badge').innerText = trxCode;
 
@@ -708,10 +725,21 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function(event) {
-        currentPhotoBase64 = event.target.result;
-        const img = document.getElementById('ho-photo-preview');
-        img.src = currentPhotoBase64;
-        img.classList.remove('hidden');
+        const imgTemp = new Image();
+        imgTemp.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxW = 600;
+          const scale = maxW / imgTemp.width;
+          canvas.width = maxW;
+          canvas.height = imgTemp.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(imgTemp, 0, 0, canvas.width, canvas.height);
+          currentPhotoBase64 = canvas.toDataURL('image/jpeg', 0.8);
+          const preview = document.getElementById('ho-photo-preview');
+          preview.src = currentPhotoBase64;
+          preview.classList.remove('hidden');
+        };
+        imgTemp.src = event.target.result;
       };
       reader.readAsDataURL(file);
     }
@@ -756,15 +784,17 @@
     function handleCreateHandover(e) {
       e.preventDefault();
       const trxNumber = document.getElementById('auto-trx-badge').innerText;
-      const sigSender = document.getElementById('sig-sender').toDataURL();
-      const sigReceiver = document.getElementById('sig-receiver').toDataURL();
+      const sigSender = document.getElementById('sig-sender').toDataURL('image/png');
+      const sigReceiver = document.getElementById('sig-receiver').toDataURL('image/png');
 
       const newTrx = {
         id: Date.now().toString(),
         trxNumber,
         orgName: document.getElementById('ho-org').value.trim(),
         date: document.getElementById('ho-date').value,
+        timeIn: document.getElementById('ho-time-in').value,
         returnDate: document.getElementById('ho-return-date').value,
+        timeOut: document.getElementById('ho-time-out').value,
         senderName: document.getElementById('ho-sender-name').value.trim(),
         senderRole: document.getElementById('ho-sender-role').value.trim(),
         receiverName: document.getElementById('ho-receiver-name').value.trim(),
@@ -778,7 +808,8 @@
         sigSender,
         sigReceiver,
         status: 'Dipinjam',
-        actualReturnDate: null
+        actualReturnDate: null,
+        actualReturnTime: null
       };
 
       transactions.unshift(newTrx);
@@ -797,9 +828,11 @@
     function processReturn(trxId) {
       const trx = transactions.find(t => t.id === trxId);
       if (!trx) return;
-      if (confirm(`Konfirmasi pengembalian barang "${trx.itemName}" oleh ${trx.receiverName}?`)) {
+      const nowTime = new Date().toTimeString().slice(0, 5);
+      if (confirm(`Konfirmasi pengembalian barang "${trx.itemName}" oleh ${trx.receiverName} sekarang?`)) {
         trx.status = 'Dikembalikan';
         trx.actualReturnDate = new Date().toISOString().split('T')[0];
+        trx.actualReturnTime = nowTime;
         saveData();
         renderAll();
       }
@@ -812,7 +845,7 @@
 
       document.getElementById('doc-org-name').innerText = trx.orgName;
       document.getElementById('doc-trx-num').innerText = trx.trxNumber;
-      document.getElementById('doc-date-text').innerText = `Tanggal Penyerahan: ${trx.date}`;
+      document.getElementById('doc-date-text').innerText = `Waktu Penyerahan: ${trx.date} pukul ${trx.timeIn || '00:00'} WITA`;
       document.getElementById('doc-sender-name').innerText = trx.senderName;
       document.getElementById('doc-sender-role').innerText = trx.senderRole;
       document.getElementById('doc-receiver-name').innerText = trx.receiverName;
@@ -821,9 +854,14 @@
       document.getElementById('doc-item-name').innerText = trx.itemName;
       document.getElementById('doc-item-qty').innerText = trx.qty + ' Unit';
       document.getElementById('doc-item-cond').innerText = trx.condition;
-      document.getElementById('doc-return-date').innerText = trx.returnDate;
+      document.getElementById('doc-return-date').innerText = `${trx.returnDate} (${trx.timeOut || '-'})`;
       document.getElementById('doc-purpose').innerText = trx.purpose;
-      document.getElementById('doc-status').innerText = trx.status + (trx.actualReturnDate ? ` (Tgl: ${trx.actualReturnDate})` : '');
+      
+      let statusStr = trx.status.toUpperCase();
+      if (trx.actualReturnDate) {
+        statusStr += ` (Kembali: ${trx.actualReturnDate} pkl ${trx.actualReturnTime || ''})`;
+      }
+      document.getElementById('doc-status').innerText = statusStr;
 
       document.getElementById('doc-sig-sender').src = trx.sigSender;
       document.getElementById('doc-sign-sender-label').innerText = trx.senderName;
@@ -841,7 +879,7 @@
       const qrContainer = document.getElementById('doc-qrcode');
       qrContainer.innerHTML = '';
       new QRCode(qrContainer, {
-        text: `BUKTIRAPI-VERIFY|${trx.trxNumber}|${trx.itemCode}|${trx.receiverName}|${trx.date}`,
+        text: `BUKTIRAPI-VERIFY|${trx.trxNumber}|${trx.itemCode}|${trx.receiverName}|${trx.date} ${trx.timeIn}`,
         width: 72,
         height: 72
       });
@@ -855,15 +893,165 @@
     }
 
     function downloadPDF() {
-      const element = document.getElementById('print-area');
-      const opt = {
-        margin: 10,
-        filename: `${activePdfTrx.trxNumber}_BERITA_ACARA_BUKTIRAPI.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, letterRendering: true },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      };
-      html2pdf().set(opt).from(element).save();
+      if (!activePdfTrx) return;
+      const trx = activePdfTrx;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+      // Header Kop Instansi
+      doc.setFillColor(15, 23, 42);
+      doc.rect(14, 14, 182, 22, 'F');
+
+      doc.setTextColor(255, 255, 255);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.text(trx.orgName.toUpperCase(), 20, 23);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(203, 213, 225);
+      doc.text('Dokumen Resmi Berita Acara Serah Terima Aset & Inventaris', 20, 29);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(96, 165, 250);
+      doc.text('BUKTIRAPI', 190, 22, { align: 'right' });
+      doc.setFontSize(8.5);
+      doc.setTextColor(255, 255, 255);
+      doc.text(trx.trxNumber, 190, 29, { align: 'right' });
+
+      // Judul Dokumen
+      doc.setTextColor(15, 23, 42);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(12);
+      doc.text('BERITA ACARA SERAH TERIMA BARANG', 105, 47, { align: 'center' });
+      doc.setLineWidth(0.5);
+      doc.line(63, 48.5, 147, 48.5);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text(`Waktu Serah Terima: ${trx.date} pukul ${trx.timeIn || '00:00'}`, 105, 54, { align: 'center' });
+
+      // Paragraf Pembuka
+      doc.setTextColor(30, 41, 59);
+      doc.setFontSize(10);
+      doc.text('Pada hari dan jam tersebut di atas, telah dilakukan penyerahan barang dengan rincian berikut:', 14, 65);
+
+      // Kotak Identitas Pihak Pertama & Kedua
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(14, 70, 88, 28, 2, 2, 'FD');
+      doc.roundedRect(108, 70, 88, 28, 2, 2, 'FD');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text('PIHAK PERTAMA (YANG MENYERAHKAN)', 18, 76);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.text(`Nama : ${trx.senderName}`, 18, 83);
+      doc.text(`Jabatan : ${trx.senderRole}`, 18, 90);
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      doc.text('PIHAK KEDUA (PENERIMA BARANG)', 112, 76);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9.5);
+      doc.text(`Nama : ${trx.receiverName}`, 112, 83);
+      doc.text(`Identitas : ${trx.receiverId}`, 112, 90);
+
+      // Tabel Rincian Barang
+      doc.autoTable({
+        startY: 105,
+        margin: { left: 14, right: 14 },
+        headStyles: { fillColor: [15, 23, 42], textColor: 255, fontStyle: 'bold', fontSize: 9 },
+        bodyStyles: { textColor: [30, 41, 59], fontSize: 9 },
+        head: [['Kode Barang', 'Nama Barang', 'Jumlah', 'Kondisi', 'Rencana Kembali']],
+        body: [[
+          trx.itemCode,
+          trx.itemName,
+          `${trx.qty} Unit`,
+          trx.condition,
+          `${trx.returnDate} (${trx.timeOut || '-'})`
+        ]],
+        theme: 'grid'
+      });
+
+      let currentY = doc.lastAutoTable.finalY + 8;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.text('Tujuan Penggunaan:', 14, currentY);
+      doc.setFont('helvetica', 'normal');
+      doc.text(trx.purpose, 52, currentY);
+
+      currentY += 6;
+      doc.setFont('helvetica', 'bold');
+      doc.text('Status Transaksi:', 14, currentY);
+      doc.setFont('helvetica', 'normal');
+      let statusStrPdf = trx.status.toUpperCase();
+      if (trx.actualReturnDate) {
+        statusStrPdf += ` (Dikembalikan: ${trx.actualReturnDate} pkl ${trx.actualReturnTime || ''})`;
+      }
+      doc.text(statusStrPdf, 52, currentY);
+
+      currentY += 8;
+
+      if (trx.photo && trx.photo.startsWith('data:image')) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.text('Dokumentasi Foto Fisik Barang:', 14, currentY);
+        currentY += 3;
+        try {
+          doc.addImage(trx.photo, 'JPEG', 14, currentY, 52, 38);
+          currentY += 44;
+        } catch (err) {
+          console.warn('Gagal render foto ke PDF:', err);
+        }
+      } else {
+        currentY += 6;
+      }
+
+      doc.setDrawColor(203, 213, 225);
+      doc.line(14, currentY, 196, currentY);
+      currentY += 8;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.text('Pihak Pertama (Pemberi)', 42, currentY, { align: 'center' });
+      if (trx.sigSender && trx.sigSender.startsWith('data:image')) {
+        doc.addImage(trx.sigSender, 'PNG', 20, currentY + 2, 44, 20);
+      }
+      doc.line(18, currentY + 24, 66, currentY + 24);
+      doc.text(trx.senderName, 42, currentY + 29, { align: 'center' });
+
+      const qrCanvas = document.querySelector('#doc-qrcode canvas');
+      if (qrCanvas) {
+        const qrDataUrl = qrCanvas.toDataURL('image/png');
+        doc.addImage(qrDataUrl, 'PNG', 94, currentY + 1, 22, 22);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text('Scan Verifikasi Dokumen', 105, currentY + 27, { align: 'center' });
+      }
+
+      doc.setTextColor(15, 23, 42);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9);
+      doc.text('Pihak Kedua (Penerima)', 168, currentY, { align: 'center' });
+      if (trx.sigReceiver && trx.sigReceiver.startsWith('data:image')) {
+        doc.addImage(trx.sigReceiver, 'PNG', 146, currentY + 2, 44, 20);
+      }
+      doc.line(144, currentY + 24, 192, currentY + 24);
+      doc.text(trx.receiverName, 168, currentY + 29, { align: 'center' });
+
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.text('Dicetak otomatis melalui aplikasi BUKTIRAPI — Every Handover, Properly Documented.', 105, 285, { align: 'center' });
+
+      doc.save(`${trx.trxNumber}_BERITA_ACARA_BUKTIRAPI.pdf`);
     }
 
     function renderAll() {
@@ -890,7 +1078,7 @@
           <td class="py-3 px-3 font-mono text-xs font-bold text-slate-900">${t.trxNumber}</td>
           <td class="py-3 px-3 text-slate-700">${t.receiverName}</td>
           <td class="py-3 px-3 text-slate-700">${t.itemName}</td>
-          <td class="py-3 px-3 text-slate-500 text-xs">${t.date}</td>
+          <td class="py-3 px-3 text-slate-500 text-xs">${t.date} (${t.timeIn || '-'})</td>
           <td class="py-3 px-3">
             <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${t.status === 'Dipinjam' ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'}">
               ${t.status}
@@ -909,10 +1097,11 @@
           <div>
             <div class="flex justify-between items-center">
               <span class="font-mono text-xs font-bold text-brand-blue">${t.trxNumber}</span>
-              <span class="text-xs text-amber-600 font-semibold">Jatuh Tempo: ${t.returnDate}</span>
+              <span class="text-xs text-amber-600 font-semibold">Batas: ${t.returnDate} pkl ${t.timeOut || '-'}</span>
             </div>
             <h4 class="font-bold text-slate-900 mt-1">${t.itemName} (${t.qty} Unit)</h4>
             <p class="text-xs text-slate-600 mt-0.5">Penerima: <strong>${t.receiverName}</strong> (${t.receiverId})</p>
+            <p class="text-[11px] text-slate-400 mt-1">Mulai: ${t.date} pukul ${t.timeIn || '-'}</p>
           </div>
           <div class="flex space-x-2 pt-2 border-t border-slate-200">
             <button onclick="processReturn('${t.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2 rounded-lg transition-all">
@@ -937,7 +1126,7 @@
           <td class="py-3 px-3 font-mono text-xs font-bold text-slate-900">${t.trxNumber}</td>
           <td class="py-3 px-3 text-slate-700">${t.receiverName}</td>
           <td class="py-3 px-3 text-slate-700">${t.itemName} (${t.qty})</td>
-          <td class="py-3 px-3 text-slate-500 text-xs">${t.date}</td>
+          <td class="py-3 px-3 text-slate-500 text-xs">${t.date} (${t.timeIn || '-'})</td>
           <td class="py-3 px-3">
             <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${t.status === 'Dipinjam' ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'}">
               ${t.status}
