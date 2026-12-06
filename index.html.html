@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BUKTIRAPI — Every Handover, Properly Documented</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- QRCode.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- html2pdf.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              900: '#0F172A',
+              800: '#1E293B',
+              700: '#334155',
+            },
+            brand: {
+              blue: '#3B82F6',
+              hover: '#2563EB',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .fade-in { animation: fadeIn 0.25s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    canvas { touch-action: none; }
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area { position: absolute; left: 0; top: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+  <div class="min-h-screen flex">
+    <!-- SIDEBAR DESKTOP -->
+    <aside class="hidden md:flex md:w-64 bg-navy-900 text-slate-100 flex-col fixed inset-y-0 z-30 shadow-xl">
+      <div class="p-6 border-b border-navy-800 flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-brand-blue flex items-center justify-center font-extrabold text-white text-xl shadow-lg shadow-blue-500/30">
+          B
+        </div>
+        <div>
+          <h1 class="font-bold text-lg tracking-wider text-white">BUKTIRAPI</h1>
+          <p class="text-[11px] text-slate-400">Properly Documented</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 px-4 py-6 space-y-1.5 overflow-y-auto" id="desktop-nav">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-brand-blue text-white shadow-lg shadow-blue-600/30">
+          <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          <span>Dashboard</span>
+        </button>
+        <button onclick="switchTab('items')" data-tab="items" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-navy-800 hover:text-white">
+          <i data-lucide="package" class="w-5 h-5"></i>
+          <span>Manajemen Barang</span>
+        </button>
+        <button onclick="switchTab('handover')" data-tab="handover" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-navy-800 hover:text-white">
+          <i data-lucide="file-signature" class="w-5 h-5"></i>
+          <span>Serah Terima</span>
+        </button>
+        <button onclick="switchTab('returns')" data-tab="returns" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-navy-800 hover:text-white">
+          <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+          <span>Pengembalian</span>
+        </button>
+        <button onclick="switchTab('history')" data-tab="history" class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-300 hover:bg-navy-800 hover:text-white">
+          <i data-lucide="history" class="w-5 h-5"></i>
+          <span>Riwayat & PDF</span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-navy-800">
+        <div class="bg-navy-800/70 rounded-xl p-3 flex items-center justify-between">
+          <div class="flex items-center space-x-3">
+            <div class="w-8 h-8 rounded-full bg-brand-blue flex items-center justify-center text-xs font-bold text-white">
+              AD
+            </div>
+            <div>
+              <p class="text-xs font-semibold text-white">Admin Instansi</p>
+              <p class="text-[10px] text-emerald-400 font-medium">● Lisensi Aktif</p>
+            </div>
+          </div>
+          <button onclick="resetDemoData()" title="Reset Data Demo" class="text-slate-400 hover:text-amber-400 p-1">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MOBILE DRAWER -->
+    <div id="mobile-drawer" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden md:hidden">
+      <div class="w-72 bg-navy-900 text-white h-full flex flex-col p-6 shadow-2xl">
+        <div class="flex items-center justify-between mb-8">
+          <div class="flex items-center space-x-3">
+            <div class="w-9 h-9 rounded-xl bg-brand-blue flex items-center justify-center font-bold text-white">B</div>
+            <span class="font-bold text-lg">BUKTIRAPI</span>
+          </div>
+          <button onclick="toggleMobileMenu()" class="text-slate-400 hover:text-white">
+            <i data-lucide="x" class="w-6 h-6"></i>
+          </button>
+        </div>
+        <nav class="space-y-2 flex-1">
+          <button onclick="switchTab('dashboard'); toggleMobileMenu();" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-200 hover:bg-navy-800">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span>Dashboard</span>
+          </button>
+          <button onclick="switchTab('items'); toggleMobileMenu();" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-200 hover:bg-navy-800">
+            <i data-lucide="package" class="w-5 h-5"></i><span>Manajemen Barang</span>
+          </button>
+          <button onclick="switchTab('handover'); toggleMobileMenu();" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-200 hover:bg-navy-800">
+            <i data-lucide="file-signature" class="w-5 h-5"></i><span>Serah Terima</span>
+          </button>
+          <button onclick="switchTab('returns'); toggleMobileMenu();" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-200 hover:bg-navy-800">
+            <i data-lucide="rotate-ccw" class="w-5 h-5"></i><span>Pengembalian</span>
+          </button>
+          <button onclick="switchTab('history'); toggleMobileMenu();" class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-200 hover:bg-navy-800">
+            <i data-lucide="history" class="w-5 h-5"></i><span>Riwayat & PDF</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="flex-1 flex flex-col md:pl-64">
+      <!-- TOP HEADER -->
+      <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center space-x-4">
+          <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100">
+            <i data-lucide="menu" class="w-6 h-6"></i>
+          </button>
+          <h2 id="page-title" class="text-lg font-bold text-slate-900">Dashboard Ringkasan</h2>
+        </div>
+
+        <div class="flex items-center space-x-3">
+          <button onclick="switchTab('handover')" class="bg-brand-blue hover:bg-brand-hover text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm flex items-center space-x-2 transition-all">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Serah Terima Baru</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- CONTENT VIEWS -->
+      <main class="flex-1 p-6 lg:p-8 max-w-7xl w-full mx-auto">
+
+        <!-- 1. VIEW: DASHBOARD -->
+        <section id="view-dashboard" class="view-section space-y-8 fade-in">
+          <div class="bg-gradient-to-r from-navy-900 to-navy-800 rounded-2xl p-6 lg:p-8 text-white shadow-xl relative overflow-hidden">
+            <div class="relative z-10 max-w-2xl">
+              <span class="px-3 py-1 bg-brand-blue/30 border border-blue-400/30 text-blue-300 text-xs font-semibold rounded-full uppercase tracking-wider">
+                Every Handover, Properly Documented
+              </span>
+              <h2 class="text-2xl lg:text-3xl font-bold mt-3">Sistem Administrasi Serah Terima Barang</h2>
+              <p class="text-slate-300 text-sm mt-2 leading-relaxed">
+                Catat setiap peminjaman dan penyerahan aset secara digital lengkap dengan foto dokumentasi, tanda tangan langsung di layar, dan cetak Berita Acara PDF ber-QR Code.
+              </p>
+            </div>
+          </div>
+
+          <!-- Stats Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between">
+                <div class="w-12 h-12 rounded-xl bg-blue-500 flex items-center justify-center text-white shadow-md">
+                  <i data-lucide="package" class="w-6 h-6"></i>
+                </div>
+                <span class="text-xs font-semibold px-2.5 py-1 bg-blue-50 text-brand-blue rounded-full">Inventaris</span>
+              </div>
+              <p class="text-sm font-medium text-slate-500 mt-4">Total Jenis Barang</p>
+              <h3 id="stat-total-items" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between">
+                <div class="w-12 h-12 rounded-xl bg-indigo-500 flex items-center justify-center text-white shadow-md">
+                  <i data-lucide="file-text" class="w-6 h-6"></i>
+                </div>
+                <span class="text-xs font-semibold px-2.5 py-1 bg-indigo-50 text-indigo-600 rounded-full">Semua</span>
+              </div>
+              <p class="text-sm font-medium text-slate-500 mt-4">Total Transaksi</p>
+              <h3 id="stat-total-trx" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between">
+                <div class="w-12 h-12 rounded-xl bg-amber-500 flex items-center justify-center text-white shadow-md">
+                  <i data-lucide="clock" class="w-6 h-6"></i>
+                </div>
+                <span class="text-xs font-semibold px-2.5 py-1 bg-amber-50 text-amber-600 rounded-full">Aktif</span>
+              </div>
+              <p class="text-sm font-medium text-slate-500 mt-4">Sedang Dipinjam</p>
+              <h3 id="stat-borrowed" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between">
+                <div class="w-12 h-12 rounded-xl bg-emerald-500 flex items-center justify-center text-white shadow-md">
+                  <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+                <span class="text-xs font-semibold px-2.5 py-1 bg-emerald-50 text-emerald-600 rounded-full">Selesai</span>
+              </div>
+              <p class="text-sm font-medium text-slate-500 mt-4">Sudah Dikembalikan</p>
+              <h3 id="stat-returned" class="text-2xl font-bold text-slate-900 mt-1">0</h3>
+            </div>
+          </div>
+
+          <!-- Recent Transactions -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex items-center justify-between mb-6">
+              <div>
+                <h3 class="text-lg font-bold text-slate-900">Transaksi Serah Terima Terbaru</h3>
+                <p class="text-xs text-slate-500">Klik tombol dokumen untuk melihat atau mengunduh Berita Acara PDF.</p>
+              </div>
+              <button onclick="switchTab('history')" class="text-xs font-semibold text-brand-blue hover:underline">Lihat Semua →</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-400 font-medium">
+                    <th class="pb-3 px-3">No. Berita Acara</th>
+                    <th class="pb-3 px-3">Penerima</th>
+                    <th class="pb-3 px-3">Barang</th>
+                    <th class="pb-3 px-3">Tanggal</th>
+                    <th class="pb-3 px-3">Status</th>
+                    <th class="pb-3 px-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-recent-table" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. VIEW: MANAJEMEN BARANG -->
+        <section id="view-items" class="view-section hidden space-y-6 fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h3 class="text-lg font-bold text-slate-900 mb-4">Tambah Barang Inventaris Baru</h3>
+            <form id="form-add-item" onsubmit="handleAddItem(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Inventaris *</label>
+                <input type="text" id="item-code" required placeholder="Contoh: INV-2026-01" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-brand-blue focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Barang *</label>
+                <input type="text" id="item-name" required placeholder="Contoh: Laptop Asus ROG" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-brand-blue focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori *</label>
+                <select id="item-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-brand-blue focus:outline-none">
+                  <option value="Elektronik & IT">Elektronik & IT</option>
+                  <option value="Peralatan Kantor">Peralatan Kantor</option>
+                  <option value="Multimedia & Kamera">Multimedia & Kamera</option>
+                  <option value="Kendaraan Operasional">Kendaraan Operasional</option>
+                  <option value="Lainnya">Lainnya</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah Stok *</label>
+                <input type="number" id="item-qty" required min="1" value="1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-brand-blue focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Kondisi *</label>
+                <select id="item-condition" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-brand-blue focus:outline-none">
+                  <option value="Baik">Baik</option>
+                  <option value="Rusak Ringan">Rusak Ringan</option>
+                  <option value="Perlu Perawatan">Perlu Perawatan</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan / Lokasi</label>
+                <input type="text" id="item-notes" placeholder="Ruang Server / Lemari A" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:border-brand-blue focus:outline-none">
+              </div>
+              <div class="md:col-span-3 flex justify-end">
+                <button type="submit" class="bg-brand-blue hover:bg-brand-hover text-white text-sm font-semibold px-6 py-2.5 rounded-xl shadow-sm transition-all">
+                  + Simpan ke Inventaris
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h3 class="text-lg font-bold text-slate-900 mb-4">Daftar Inventaris Barang</h3>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-400 font-medium">
+                    <th class="pb-3 px-3">Kode</th>
+                    <th class="pb-3 px-3">Nama Barang</th>
+                    <th class="pb-3 px-3">Kategori</th>
+                    <th class="pb-3 px-3">Stok</th>
+                    <th class="pb-3 px-3">Kondisi</th>
+                    <th class="pb-3 px-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="items-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. VIEW: FORMULIR SERAH TERIMA -->
+        <section id="view-handover" class="view-section hidden fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 lg:p-8 max-w-4xl mx-auto">
+            <div class="border-b border-slate-200 pb-4 mb-6 flex items-center justify-between">
+              <div>
+                <h3 class="text-xl font-bold text-slate-900">Formulir Berita Acara Serah Terima</h3>
+                <p class="text-xs text-slate-500 mt-1">Lengkapi data pihak terkait, foto bukti fisik, dan tanda tangan digital kedua pihak.</p>
+              </div>
+              <span id="auto-trx-badge" class="px-3 py-1 bg-blue-50 text-brand-blue font-mono text-xs font-bold rounded-lg border border-blue-200">
+                TRX-AUTO
+              </span>
+            </div>
+
+            <form id="form-handover" onsubmit="handleCreateHandover(event)" class="space-y-6">
+              <!-- Data Instansi & Tanggal -->
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200/70">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Instansi / Perusahaan *</label>
+                  <input type="text" id="ho-org" required value="PT. Teknologi Nusantara" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Penyerahan *</label>
+                  <input type="date" id="ho-date" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Rencana Tanggal Kembali *</label>
+                  <input type="date" id="ho-return-date" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                </div>
+              </div>
+
+              <!-- Pihak Pemberi & Penerima -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-3">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-brand-blue">Pihak Pertama (Yang Menyerahkan)</h4>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
+                    <input type="text" id="ho-sender-name" required placeholder="Nama Petugas / Admin" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Jabatan / NIP *</label>
+                    <input type="text" id="ho-sender-role" required placeholder="Staff Sarpras / IT Support" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                  </div>
+                </div>
+
+                <div class="space-y-3">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-600">Pihak Kedua (Penerima Barang)</h4>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap Penerima *</label>
+                    <input type="text" id="ho-receiver-name" required placeholder="Nama Peminjam / Penerima" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Identitas (NIK / Jabatan / No. HP) *</label>
+                    <input type="text" id="ho-receiver-id" required placeholder="Divisi Marketing / 0812xxxx" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Detail Barang -->
+              <div class="border-t border-slate-200 pt-5 space-y-4">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Detail Barang yang Diserahkan</h4>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div class="md:col-span-2">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Barang dari Inventaris *</label>
+                    <select id="ho-item-select" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm"></select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Jumlah Unit *</label>
+                    <input type="number" id="ho-qty" required min="1" value="1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Kondisi Saat Diserahkan *</label>
+                    <select id="ho-condition" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                      <option value="Baik & Lengkap">Baik & Lengkap</option>
+                      <option value="Baik (Tanpa Dus)">Baik (Tanpa Dus)</option>
+                      <option value="Lecet Pemakaian Normal">Lecet Pemakaian Normal</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tujuan Peminjaman / Penggunaan *</label>
+                    <input type="text" id="ho-purpose" required placeholder="Operasional Kegiatan / WFH" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm">
+                  </div>
+                </div>
+
+                <!-- Upload Foto Dokumentasi -->
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Foto Kondisi Barang (Kamera HP / Galeri)</label>
+                  <input type="file" id="ho-photo" accept="image/*" capture="environment" onchange="previewHandoverPhoto(event)" class="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-brand-blue hover:file:bg-blue-100">
+                  <img id="ho-photo-preview" class="hidden mt-3 h-36 rounded-xl object-cover border border-slate-200 shadow-sm" />
+                </div>
+              </div>
+
+              <!-- Tanda Tangan Digital Canvas -->
+              <div class="border-t border-slate-200 pt-5">
+                <div class="flex items-center justify-between mb-3">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Tanda Tangan Persetujuan Kedua Pihak</h4>
+                  <span class="text-[11px] text-slate-400">Goreskan tanda tangan menggunakan jari atau mouse</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <div class="flex justify-between items-center mb-1">
+                      <label class="text-xs font-semibold text-slate-600">Tanda Tangan Pihak Pertama (Pemberi)</label>
+                      <button type="button" onclick="clearCanvas('sig-sender')" class="text-xs text-red-500 hover:underline">Hapus / Ulangi</button>
+                    </div>
+                    <canvas id="sig-sender" width="360" height="150" class="w-full h-36 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl cursor-crosshair"></canvas>
+                  </div>
+
+                  <div>
+                    <div class="flex justify-between items-center mb-1">
+                      <label class="text-xs font-semibold text-slate-600">Tanda Tangan Pihak Kedua (Penerima)</label>
+                      <button type="button" onclick="clearCanvas('sig-receiver')" class="text-xs text-red-500 hover:underline">Hapus / Ulangi</button>
+                    </div>
+                    <canvas id="sig-receiver" width="360" height="150" class="w-full h-36 bg-slate-50 border-2 border-dashed border-slate-300 rounded-xl cursor-crosshair"></canvas>
+                  </div>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-2">* Tanda tangan visual ini dicatat bersama waktu persetujuan sebagai dokumentasi internal serah terima barang.</p>
+              </div>
+
+              <div class="pt-4 flex justify-end space-x-3">
+                <button type="submit" class="w-full md:w-auto bg-brand-blue hover:bg-brand-hover text-white font-semibold text-sm px-8 py-3.5 rounded-xl shadow-lg shadow-blue-500/25 transition-all">
+                  Simpan & Terbitkan Berita Acara
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- 4. VIEW: PENGEMBALIAN BARANG -->
+        <section id="view-returns" class="view-section hidden space-y-6 fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <h3 class="text-lg font-bold text-slate-900 mb-1">Barang Sedang Dipinjam (Menunggu Pengembalian)</h3>
+            <p class="text-xs text-slate-500 mb-6">Klik "Proses Pengembalian" apabila barang telah dikembalikan oleh penerima.</p>
+            <div id="active-loans-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+        </section>
+
+        <!-- 5. VIEW: RIWAYAT & CETAK PDF -->
+        <section id="view-history" class="view-section hidden space-y-6 fade-in">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+              <div>
+                <h3 class="text-lg font-bold text-slate-900">Arsip Berita Acara Serah Terima</h3>
+                <p class="text-xs text-slate-500">Semua riwayat transaksi tersimpan aman dan dapat dicetak ke PDF A4.</p>
+              </div>
+              <input type="text" id="search-history" onkeyup="renderAll()" placeholder="Cari nomor transaksi / nama..." class="px-4 py-2 rounded-xl border border-slate-200 text-sm w-full sm:w-64 focus:border-brand-blue focus:outline-none">
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-slate-400 font-medium">
+                    <th class="pb-3 px-3">No. Berita Acara</th>
+                    <th class="pb-3 px-3">Penerima</th>
+                    <th class="pb-3 px-3">Barang</th>
+                    <th class="pb-3 px-3">Tgl Pinjam</th>
+                    <th class="pb-3 px-3">Status</th>
+                    <th class="pb-3 px-3 text-right">Dokumen</th>
+                  </tr>
+                </thead>
+                <tbody id="history-table-body" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL PRATINJAU BERITA ACARA PDF A4 -->
+  <div id="pdf-modal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm hidden flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden my-8">
+      <div class="bg-navy-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center space-x-2">
+          <i data-lucide="file-check" class="w-5 h-5 text-brand-blue"></i>
+          <span class="font-bold text-sm">Pratinjau Berita Acara Serah Terima (A4)</span>
+        </div>
+        <div class="flex items-center space-x-2">
+          <button onclick="downloadPDF()" class="bg-brand-blue hover:bg-brand-hover text-white text-xs font-semibold px-4 py-2 rounded-lg flex items-center space-x-1.5">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Unduh PDF</span>
+          </button>
+          <button onclick="closePdfModal()" class="text-slate-400 hover:text-white p-1.5">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- AREA DOKUMEN A4 YANG AKAN DI-EXPORT -->
+      <div class="p-6 bg-slate-100 max-h-[80vh] overflow-y-auto">
+        <div id="print-area" class="bg-white p-8 mx-auto shadow-sm border border-slate-200 text-slate-900" style="width: 100%; max-width: 720px;">
+          <!-- Kop Surat -->
+          <div class="border-b-2 border-navy-900 pb-4 mb-6 flex justify-between items-center">
+            <div>
+              <h1 id="doc-org-name" class="text-xl font-extrabold uppercase tracking-wide text-navy-900">PT. TEKNOLOGI NUSANTARA</h1>
+              <p class="text-xs text-slate-500 mt-0.5">Dokumen Resmi Serah Terima Inventaris & Aset Operasional</p>
+            </div>
+            <div class="text-right">
+              <span class="px-3 py-1 bg-navy-900 text-white text-xs font-bold rounded">BUKTIRAPI</span>
+              <p id="doc-trx-num" class="text-xs font-mono font-bold text-slate-700 mt-1">TRX-0000</p>
+            </div>
+          </div>
+
+          <div class="text-center mb-6">
+            <h2 class="text-base font-bold uppercase underline tracking-wider">BERITA ACARA SERAH TERIMA BARANG</h2>
+            <p id="doc-date-text" class="text-xs text-slate-600 mt-1">Tanggal: -</p>
+          </div>
+
+          <p class="text-xs leading-relaxed mb-4">
+            Pada hari ini, telah dilakukan serah terima barang inventaris dengan rincian pihak-pihak yang bertanda tangan di bawah ini:
+          </p>
+
+          <!-- Identitas Kedua Pihak -->
+          <div class="grid grid-cols-2 gap-4 mb-5 text-xs bg-slate-50 p-4 rounded-lg border border-slate-200">
+            <div>
+              <p class="font-bold text-navy-900 mb-1">PIHAK PERTAMA (YANG MENYERAHKAN)</p>
+              <p>Nama: <strong id="doc-sender-name">-</strong></p>
+              <p>Jabatan: <span id="doc-sender-role">-</span></p>
+            </div>
+            <div>
+              <p class="font-bold text-navy-900 mb-1">PIHAK KEDUA (PENERIMA BARANG)</p>
+              <p>Nama: <strong id="doc-receiver-name">-</strong></p>
+              <p>Identitas: <span id="doc-receiver-id">-</span></p>
+            </div>
+          </div>
+
+          <!-- Tabel Barang -->
+          <table class="w-full text-xs border-collapse border border-slate-300 mb-5">
+            <thead>
+              <tr class="bg-navy-900 text-white">
+                <th class="border border-slate-300 p-2 text-left">Kode Barang</th>
+                <th class="border border-slate-300 p-2 text-left">Nama Barang</th>
+                <th class="border border-slate-300 p-2 text-center">Jumlah</th>
+                <th class="border border-slate-300 p-2 text-left">Kondisi</th>
+                <th class="border border-slate-300 p-2 text-left">Rencana Kembali</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td id="doc-item-code" class="border border-slate-300 p-2 font-mono">-</td>
+                <td id="doc-item-name" class="border border-slate-300 p-2 font-semibold">-</td>
+                <td id="doc-item-qty" class="border border-slate-300 p-2 text-center">-</td>
+                <td id="doc-item-cond" class="border border-slate-300 p-2">-</td>
+                <td id="doc-return-date" class="border border-slate-300 p-2">-</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="text-xs mb-5">
+            <p><strong>Tujuan Penggunaan:</strong> <span id="doc-purpose">-</span></p>
+            <p class="mt-1"><strong>Status Transaksi:</strong> <span id="doc-status" class="font-bold uppercase">-</span></p>
+          </div>
+
+          <!-- Foto Bukti Fisik jika ada -->
+          <div id="doc-photo-container" class="hidden mb-6">
+            <p class="text-xs font-bold mb-1">Dokumentasi Foto Kondisi Barang:</p>
+            <img id="doc-photo-img" class="h-32 rounded border border-slate-300 object-cover" />
+          </div>
+
+          <!-- Area Tanda Tangan & QR Code -->
+          <div class="grid grid-cols-3 gap-4 items-end pt-4 border-t border-slate-200 text-center text-xs">
+            <div>
+              <p class="font-semibold mb-2">Pihak Pertama (Pemberi)</p>
+              <img id="doc-sig-sender" class="h-16 mx-auto object-contain" />
+              <p id="doc-sign-sender-label" class="font-bold border-t border-slate-400 pt-1 mt-1">-</p>
+            </div>
+
+            <div class="flex flex-col items-center justify-center">
+              <div id="doc-qrcode" class="p-1.5 bg-white border border-slate-200 rounded"></div>
+              <span class="text-[9px] text-slate-400 mt-1">Scan Verifikasi Dokumen</span>
+            </div>
+
+            <div>
+              <p class="font-semibold mb-2">Pihak Kedua (Penerima)</p>
+              <img id="doc-sig-receiver" class="h-16 mx-auto object-contain" />
+              <p id="doc-sign-receiver-label" class="font-bold border-t border-slate-400 pt-1 mt-1">-</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    // Inisialisasi Data Default
+    const defaultItems = [
+      { id: '1', code: 'INV-2026-001', name: 'Laptop ASUS Zenbook 14 OLED', category: 'Elektronik & IT', qty: 5, condition: 'Baik', notes: 'Ruang IT' },
+      { id: '2', code: 'INV-2026-002', name: 'Proyektor Epson EB-S41', category: 'Multimedia & Kamera', qty: 3, condition: 'Baik', notes: 'Lemari Sarpras' },
+      { id: '3', code: 'INV-2026-003', name: 'Kamera Sony Alpha A6400 Kit', category: 'Multimedia & Kamera', qty: 2, condition: 'Baik', notes: 'Studio Media' }
+    ];
+
+    let items = JSON.parse(localStorage.getItem('buktirapi_items')) || defaultItems;
+    let transactions = JSON.parse(localStorage.getItem('buktirapi_trx')) || [];
+    let currentPhotoBase64 = '';
+    let activePdfTrx = null;
+
+    // Navigasi Tab
+    function switchTab(tabName) {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById('view-' + tabName).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('bg-brand-blue', 'text-white', 'shadow-lg', 'shadow-blue-600/30');
+          btn.classList.remove('text-slate-300', 'hover:bg-navy-800');
+        } else {
+          btn.classList.remove('bg-brand-blue', 'text-white', 'shadow-lg', 'shadow-blue-600/30');
+          btn.classList.add('text-slate-300', 'hover:bg-navy-800');
+        }
+      });
+
+      const titles = {
+        dashboard: 'Dashboard Ringkasan',
+        items: 'Manajemen Inventaris Barang',
+        handover: 'Formulir Serah Terima Barang',
+        returns: 'Pengembalian Barang',
+        history: 'Riwayat & Cetak Berita Acara PDF'
+      };
+      document.getElementById('page-title').innerText = titles[tabName] || 'BUKTIRAPI';
+
+      if (tabName === 'handover') {
+        prepareHandoverForm();
+      }
+      renderAll();
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('mobile-drawer').classList.toggle('hidden');
+    }
+
+    // Simpan ke LocalStorage
+    function saveData() {
+      localStorage.setItem('buktirapi_items', JSON.stringify(items));
+      localStorage.setItem('buktirapi_trx', JSON.stringify(transactions));
+    }
+
+    // Tambah Barang
+    function handleAddItem(e) {
+      e.preventDefault();
+      const newItem = {
+        id: Date.now().toString(),
+        code: document.getElementById('item-code').value.trim(),
+        name: document.getElementById('item-name').value.trim(),
+        category: document.getElementById('item-category').value,
+        qty: parseInt(document.getElementById('item-qty').value),
+        condition: document.getElementById('item-condition').value,
+        notes: document.getElementById('item-notes').value.trim()
+      };
+      items.unshift(newItem);
+      saveData();
+      e.target.reset();
+      renderAll();
+      alert('Barang berhasil ditambahkan ke inventaris!');
+    }
+
+    function deleteItem(id) {
+      if (confirm('Hapus barang ini dari daftar inventaris?')) {
+        items = items.filter(i => i.id !== id);
+        saveData();
+        renderAll();
+      }
+    }
+
+    // Persiapan Form Serah Terima
+    function prepareHandoverForm() {
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('ho-date').value = today;
+      const trxCode = 'TRX-' + new Date().getFullYear() + '-' + String(transactions.length + 1).padStart(4, '0');
+      document.getElementById('auto-trx-badge').innerText = trxCode;
+
+      const select = document.getElementById('ho-item-select');
+      select.innerHTML = items.map(item => 
+        `<option value="${item.id}">${item.code} — ${item.name} (Stok: ${item.qty})</option>`
+      ).join('');
+    }
+
+    // Pratinjau Foto Upload
+    function previewHandoverPhoto(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        currentPhotoBase64 = event.target.result;
+        const img = document.getElementById('ho-photo-preview');
+        img.src = currentPhotoBase64;
+        img.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Setup Kanvas Tanda Tangan Digital
+    function setupSignatureCanvas(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext('2d');
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#0F172A';
+
+      let drawing = false;
+
+      const getPos = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: (clientX - rect.left) * (canvas.width / rect.width),
+          y: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+      };
+
+      const start = (e) => { drawing = true; const pos = getPos(e); ctx.beginPath(); ctx.moveTo(pos.x, pos.y); };
+      const move = (e) => { if (!drawing) return; e.preventDefault(); const pos = getPos(e); ctx.lineTo(pos.x, pos.y); ctx.stroke(); };
+      const end = () => { drawing = false; };
+
+      canvas.addEventListener('mousedown', start);
+      canvas.addEventListener('mousemove', move);
+      canvas.addEventListener('mouseup', end);
+      canvas.addEventListener('touchstart', start, { passive: false });
+      canvas.addEventListener('touchmove', move, { passive: false });
+      canvas.addEventListener('touchend', end);
+    }
+
+    function clearCanvas(canvasId) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // Simpan Transaksi Serah Terima
+    function handleCreateHandover(e) {
+      e.preventDefault();
+      const itemId = document.getElementById('ho-item-select').value;
+      const selectedItem = items.find(i => i.id === itemId);
+      if (!selectedItem) return alert('Silakan pilih barang terlebih dahulu.');
+
+      const trxNumber = document.getElementById('auto-trx-badge').innerText;
+      const sigSender = document.getElementById('sig-sender').toDataURL();
+      const sigReceiver = document.getElementById('sig-receiver').toDataURL();
+
+      const newTrx = {
+        id: Date.now().toString(),
+        trxNumber,
+        orgName: document.getElementById('ho-org').value.trim(),
+        date: document.getElementById('ho-date').value,
+        returnDate: document.getElementById('ho-return-date').value,
+        senderName: document.getElementById('ho-sender-name').value.trim(),
+        senderRole: document.getElementById('ho-sender-role').value.trim(),
+        receiverName: document.getElementById('ho-receiver-name').value.trim(),
+        receiverId: document.getElementById('ho-receiver-id').value.trim(),
+        itemCode: selectedItem.code,
+        itemName: selectedItem.name,
+        qty: parseInt(document.getElementById('ho-qty').value),
+        condition: document.getElementById('ho-condition').value,
+        purpose: document.getElementById('ho-purpose').value.trim(),
+        photo: currentPhotoBase64,
+        sigSender,
+        sigReceiver,
+        status: 'Dipinjam',
+        actualReturnDate: null
+      };
+
+      transactions.unshift(newTrx);
+      saveData();
+
+      // Reset form
+      e.target.reset();
+      currentPhotoBase64 = '';
+      document.getElementById('ho-photo-preview').classList.add('hidden');
+      clearCanvas('sig-sender');
+      clearCanvas('sig-receiver');
+
+      renderAll();
+      openPdfModal(newTrx.id);
+    }
+
+    // Proses Pengembalian Barang
+    function processReturn(trxId) {
+      const trx = transactions.find(t => t.id === trxId);
+      if (!trx) return;
+      if (confirm(`Konfirmasi pengembalian barang "${trx.itemName}" oleh ${trx.receiverName}?`)) {
+        trx.status = 'Dikembalikan';
+        trx.actualReturnDate = new Date().toISOString().split('T')[0];
+        saveData();
+        renderAll();
+      }
+    }
+
+    // Modal Berita Acara PDF & QR Code
+    function openPdfModal(trxId) {
+      const trx = transactions.find(t => t.id === trxId);
+      if (!trx) return;
+      activePdfTrx = trx;
+
+      document.getElementById('doc-org-name').innerText = trx.orgName;
+      document.getElementById('doc-trx-num').innerText = trx.trxNumber;
+      document.getElementById('doc-date-text').innerText = `Tanggal Penyerahan: ${trx.date}`;
+      document.getElementById('doc-sender-name').innerText = trx.senderName;
+      document.getElementById('doc-sender-role').innerText = trx.senderRole;
+      document.getElementById('doc-receiver-name').innerText = trx.receiverName;
+      document.getElementById('doc-receiver-id').innerText = trx.receiverId;
+      document.getElementById('doc-item-code').innerText = trx.itemCode;
+      document.getElementById('doc-item-name').innerText = trx.itemName;
+      document.getElementById('doc-item-qty').innerText = trx.qty + ' Unit';
+      document.getElementById('doc-item-cond').innerText = trx.condition;
+      document.getElementById('doc-return-date').innerText = trx.returnDate;
+      document.getElementById('doc-purpose').innerText = trx.purpose;
+      document.getElementById('doc-status').innerText = trx.status + (trx.actualReturnDate ? ` (Tgl: ${trx.actualReturnDate})` : '');
+
+      document.getElementById('doc-sig-sender').src = trx.sigSender;
+      document.getElementById('doc-sign-sender-label').innerText = trx.senderName;
+      document.getElementById('doc-sig-receiver').src = trx.sigReceiver;
+      document.getElementById('doc-sign-receiver-label').innerText = trx.receiverName;
+
+      const photoBox = document.getElementById('doc-photo-container');
+      if (trx.photo) {
+        document.getElementById('doc-photo-img').src = trx.photo;
+        photoBox.classList.remove('hidden');
+      } else {
+        photoBox.classList.add('hidden');
+      }
+
+      // Generate QR Code Verifikasi
+      const qrContainer = document.getElementById('doc-qrcode');
+      qrContainer.innerHTML = '';
+      new QRCode(qrContainer, {
+        text: `BUKTIRAPI-VERIFY|${trx.trxNumber}|${trx.itemCode}|${trx.receiverName}|${trx.date}`,
+        width: 72,
+        height: 72
+      });
+
+      document.getElementById('pdf-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closePdfModal() {
+      document.getElementById('pdf-modal').classList.add('hidden');
+    }
+
+    function downloadPDF() {
+      const element = document.getElementById('print-area');
+      const opt = {
+        margin: 10,
+        filename: `${activePdfTrx.trxNumber}_BUKTIRAPI.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(element).save();
+    }
+
+    // Render Semua Tabel & Statistik
+    function renderAll() {
+      // Statistik Dashboard
+      document.getElementById('stat-total-items').innerText = items.length;
+      document.getElementById('stat-total-trx').innerText = transactions.length;
+      document.getElementById('stat-borrowed').innerText = transactions.filter(t => t.status === 'Dipinjam').length;
+      document.getElementById('stat-returned').innerText = transactions.filter(t => t.status === 'Dikembalikan').length;
+
+      // Tabel Barang
+      document.getElementById('items-table-body').innerHTML = items.map(item => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-3 font-mono text-xs font-semibold text-brand-blue">${item.code}</td>
+          <td class="py-3 px-3 font-semibold text-slate-900">${item.name}</td>
+          <td class="py-3 px-3 text-slate-500">${item.category}</td>
+          <td class="py-3 px-3 font-semibold">${item.qty}</td>
+          <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-xs bg-emerald-50 text-emerald-700">${item.condition}</span></td>
+          <td class="py-3 px-3 text-right">
+            <button onclick="deleteItem('${item.id}')" class="text-red-500 hover:text-red-700 text-xs font-semibold">Hapus</button>
+          </td>
+        </tr>
+      `).join('');
+
+      // Tabel Recent Dashboard
+      const recentHtml = transactions.slice(0, 5).map(t => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-3 font-mono text-xs font-bold text-slate-900">${t.trxNumber}</td>
+          <td class="py-3 px-3 text-slate-700">${t.receiverName}</td>
+          <td class="py-3 px-3 text-slate-700">${t.itemName}</td>
+          <td class="py-3 px-3 text-slate-500 text-xs">${t.date}</td>
+          <td class="py-3 px-3">
+            <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${t.status === 'Dipinjam' ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'}">
+              ${t.status}
+            </span>
+          </td>
+          <td class="py-3 px-3 text-right">
+            <button onclick="openPdfModal('${t.id}')" class="text-brand-blue hover:underline text-xs font-semibold">Lihat PDF</button>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">Belum ada transaksi serah terima.</td></tr>`;
+      document.getElementById('dashboard-recent-table').innerHTML = recentHtml;
+
+      // Daftar Pengembalian Aktif
+      const activeLoans = transactions.filter(t => t.status === 'Dipinjam');
+      document.getElementById('active-loans-list').innerHTML = activeLoans.map(t => `
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60 flex flex-col justify-between space-y-3">
+          <div>
+            <div class="flex justify-between items-center">
+              <span class="font-mono text-xs font-bold text-brand-blue">${t.trxNumber}</span>
+              <span class="text-xs text-amber-600 font-semibold">Jatuh Tempo: ${t.returnDate}</span>
+            </div>
+            <h4 class="font-bold text-slate-900 mt-1">${t.itemName} (${t.qty} Unit)</h4>
+            <p class="text-xs text-slate-600 mt-0.5">Penerima: <strong>${t.receiverName}</strong> (${t.receiverId})</p>
+          </div>
+          <div class="flex space-x-2 pt-2 border-t border-slate-200">
+            <button onclick="processReturn('${t.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2 rounded-lg transition-all">
+              ✓ Proses Pengembalian
+            </button>
+            <button onclick="openPdfModal('${t.id}')" class="px-3 py-2 bg-white border border-slate-200 text-slate-700 text-xs font-semibold rounded-lg hover:bg-slate-100">
+              PDF
+            </button>
+          </div>
+        </div>
+      `).join('') || `<p class="text-xs text-slate-400 col-span-2">Tidak ada barang yang sedang dipinjam saat ini.</p>`;
+
+      // Tabel Riwayat Lengkap
+      const keyword = (document.getElementById('search-history')?.value || '').toLowerCase();
+      const filtered = transactions.filter(t =>
+        t.trxNumber.toLowerCase().includes(keyword) ||
+        t.receiverName.toLowerCase().includes(keyword) ||
+        t.itemName.toLowerCase().includes(keyword)
+      );
+
+      document.getElementById('history-table-body').innerHTML = filtered.map(t => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-3 px-3 font-mono text-xs font-bold text-slate-900">${t.trxNumber}</td>
+          <td class="py-3 px-3 text-slate-700">${t.receiverName}</td>
+          <td class="py-3 px-3 text-slate-700">${t.itemName} (${t.qty})</td>
+          <td class="py-3 px-3 text-slate-500 text-xs">${t.date}</td>
+          <td class="py-3 px-3">
+            <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${t.status === 'Dipinjam' ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'}">
+              ${t.status}
+            </span>
+          </td>
+          <td class="py-3 px-3 text-right">
+            <button onclick="openPdfModal('${t.id}')" class="bg-navy-900 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-brand-blue transition-colors">
+              Berita Acara PDF
+            </button>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">Data tidak ditemukan.</td></tr>`;
+    }
+
+    function resetDemoData() {
+      if (confirm('Reset semua data ke pengaturan awal?')) {
+        localStorage.removeItem('buktirapi_items');
+        localStorage.removeItem('buktirapi_trx');
+        location.reload();
+      }
+    }
+
+    // Inisialisasi saat halaman dimuat
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      setupSignatureCanvas('sig-sender');
+      setupSignatureCanvas('sig-receiver');
+      renderAll();
+    });
+  </script>
+</body>
+</html>
