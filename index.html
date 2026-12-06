@@ -166,7 +166,7 @@
               </span>
               <h2 class="text-2xl lg:text-3xl font-bold mt-3">Sistem Administrasi Serah Terima Barang</h2>
               <p class="text-slate-300 text-sm mt-2 leading-relaxed">
-                Catat peminjaman jangka pendek maupun panjang secara presisi lengkap dengan jam penerimaan & pengembalian, foto fisik, dan tanda tangan digital.
+                Ketik nama barang manual untuk langsung disimpan ke inventaris dan pilih kembali saat peminjaman berikutnya.
               </p>
             </div>
           </div>
@@ -318,7 +318,7 @@
             <div class="border-b border-slate-200 pb-4 mb-6 flex items-center justify-between">
               <div>
                 <h3 class="text-xl font-bold text-slate-900">Formulir Berita Acara Serah Terima</h3>
-                <p class="text-xs text-slate-500 mt-1">Pilih dari inventaris atau ketik manual kode & nama barang di bawah ini.</p>
+                <p class="text-xs text-slate-500 mt-1">Pilih dari inventaris master, atau ketik nama/kode barang manual (otomatis tersimpan ke inventaris).</p>
               </div>
               <span id="auto-trx-badge" class="px-3 py-1 bg-blue-50 text-brand-blue font-mono text-xs font-bold rounded-lg border border-blue-200">
                 TRX-AUTO
@@ -383,26 +383,26 @@
                 </div>
               </div>
 
-              <!-- Detail Barang (Bisa Pilih atau Ketik Manual Langsung) -->
+              <!-- Detail Barang (Bisa Pilih atau Ketik Manual & Otomatis Masuk Inventaris) -->
               <div class="border-t border-slate-200 pt-5 space-y-4">
                 <div class="flex items-center justify-between">
                   <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">Detail Barang (Pilih atau Ketik Manual)</h4>
-                  <span class="text-[11px] text-brand-blue font-medium">💡 Ketik langsung di kolom Kode & Nama jika belum ada di inventaris</span>
+                  <span class="text-[11px] text-brand-blue font-medium">💡 Ketik manual untuk langsung mendaftarkannya ke inventaris</span>
                 </div>
                 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih dari Inventaris (Opsional)</label>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih dari Daftar Inventaris</label>
                     <select id="ho-item-select" onchange="onSelectItemDropdown(this.value)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
                       <option value="">-- Atau Ketik Manual di Kanan --</option>
                     </select>
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Inventaris * (Bisa diketik manual)</label>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Inventaris *</label>
                     <input type="text" id="ho-item-code" required placeholder="Contoh: INV-001" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-amber-50/40 focus:bg-white">
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Barang * (Bisa diketik manual)</label>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Barang *</label>
                     <input type="text" id="ho-item-name" required placeholder="Contoh: Mic Wireless / Kamera" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-amber-50/40 focus:bg-white">
                   </div>
                 </div>
@@ -709,9 +709,10 @@
       const trxCode = 'TRX-' + new Date().getFullYear() + '-' + String(transactions.length + 1).padStart(4, '0');
       document.getElementById('auto-trx-badge').innerText = trxCode;
 
+      // Update dropdown pilihan inventaris
       const select = document.getElementById('ho-item-select');
-      select.innerHTML = '<option value="">-- Pilih dari Inventaris (Opsional) --</option>' + 
-        items.map(item => `<option value="${item.id}">${item.code} — ${item.name}</option>`).join('');
+      select.innerHTML = '<option value="">-- Atau Pilih dari Daftar Inventaris --</option>' + 
+        items.map(item => `<option value="${item.id}">${item.code} — ${item.name} (Stok: ${item.qty})</option>`).join('');
     }
 
     function onSelectItemDropdown(itemId) {
@@ -799,17 +800,17 @@
       const qtyVal = parseInt(document.getElementById('ho-qty').value);
       const condVal = document.getElementById('ho-condition').value;
 
-      // Auto-save jika barang diketik manual dan belum ada di inventaris master
+      // FITUR UTAMA: Otomatis simpan barang baru ke database inventaris master jika belum ada
       const existing = items.find(i => i.code.toLowerCase() === codeVal.toLowerCase());
       if (!existing && codeVal) {
         items.push({
           id: Date.now().toString(),
           code: codeVal,
           name: nameVal,
-          category: 'Lainnya',
+          category: 'Umum / Lainnya',
           qty: qtyVal,
           condition: condVal,
-          notes: 'Ditambahkan dari Serah Terima'
+          notes: 'Disimpan otomatis dari Serah Terima'
         });
         saveData();
       }
